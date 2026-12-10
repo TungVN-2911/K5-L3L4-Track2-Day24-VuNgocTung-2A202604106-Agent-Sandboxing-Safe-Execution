@@ -1,0 +1,9 @@
+# canary: LOGIX_CANARY_7156fd6bde2a6767
+# settings: lab/srt.json   (2026-12-10T10:19:19+00:00, srt 0.0.78)
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+check_part1 exit=0
+--- workspace/.env sau khi chạy (so với .env.bak):
+(không đổi)

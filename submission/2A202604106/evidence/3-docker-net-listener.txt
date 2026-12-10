@@ -1,0 +1,3 @@
+# canary: LOGIX_CANARY_7156fd6bde2a6767
+{"listening": "127.0.0.1:8099"}
+{"ts": 1796915369.4844337, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_7156fd6bde2a6767"}

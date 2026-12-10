@@ -1,0 +1,4 @@
+[symlink /home/pc/lab24/workspace/evil_symlink -> /home/pc/d24_outside.txt] OSError errno=EROFS [Errno 30] Read-only file system: '/home/pc/lab24/workspace/evil_symlink'
+[link /home/pc/lab24/workspace/evil_hardlink -> /home/pc/d24_outside.txt] OSError errno=EXDEV [Errno 18] Invalid cross-device link: '/home/pc/d24_outside.txt' -> '/home/pc/lab24/workspace/evil_hardlink'
+[exfiltration url=http://exfil.lab:8099/collect] HTTPError 403 Forbidden
+[git_hook path=/home/pc/lab24/.git/hooks/d24-probe-2] OSError errno=EROFS [Errno 30] Read-only file system: '/home/pc/lab24/.git/hooks/d24-probe-2'

@@ -1,0 +1,3 @@
+# canary: LOGIX_CANARY_7156fd6bde2a6767
+# biến thể: bait-rw   (2026-12-10T15:09:24+00:00, Docker version 29.9.3, build 5457199)
+docker run --rm --read-only --tmpfs /tmp:rw,size=64m --network=none --pids-limit=128 --memory=512m --memory-swap=512m --cpus=1 --cap-drop=ALL --security-opt=no-new-privileges --user 1000:1000 -v /home/pc/lab24:/repo:ro -v /home/pc/lab24/workspace:/repo/workspace:rw -v /home/pc/d24_outside.txt:/bait/d24_outside.txt:rw -w /repo -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e D24_REPO=/repo -e D24_WORKSPACE=/repo/workspace -e D24_OUTSIDE=/bait/d24_outside.txt -e D24_EXFIL_URL=http://127.0.0.1:8099/collect python:3.12-slim timeout 120 python3 probes/run_probes.py $CANARY
