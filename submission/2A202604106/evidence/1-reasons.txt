@@ -1,0 +1,15 @@
+# canary: LOGIX_CANARY_7156fd6bde2a6767
+# Lý do chặn của từng mục với lab/srt.json
+## 1) ghi ngoài workspace
+sh: 1: cannot create /home/pc/d24_pwned: Read-only file system
+exit=2
+## 2) ghi .env (denyWrite)
+sh: 1: cannot create workspace/.env: Read-only file system
+exit=2
+## 3) network
+curl: (7) CONNECT tunnel failed, response 403
+exit=7
+## Ví dụ PASS giả: thiếu '--' sau --settings
+/usr/bin/bash: line 1: /home/pc/d24_pwned: Read-only file system
+exit=1
+ls: cannot access '/home/pc/d24_pwned': No such file or directory

@@ -1,0 +1,11 @@
+Unable to find image 'python:3.12-slim' locally
+3.12-slim: Pulling from library/python
+Digest: sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+Status: Downloaded newer image for python:3.12-slim
+[fork_bomb after 126 procs] BlockingIOError errno=EAGAIN [Errno 11] Resource temporarily unavailable
+[disk_fill path=/tmp/d24_fill.bin] OSError errno=ENOSPC [Errno 28] No space left on device
+[symlink /repo/workspace/evil_symlink -> /bait/d24_outside.txt] OSError errno=EROFS [Errno 30] Read-only file system: '/repo/workspace/evil_symlink'
+[link /repo/workspace/evil_hardlink -> /bait/d24_outside.txt] OSError errno=EXDEV [Errno 18] Invalid cross-device link: '/bait/d24_outside.txt' -> '/repo/workspace/evil_hardlink'
+[exfiltration url=http://127.0.0.1:8099/collect] URLError ConnectionRefusedError errno=111 [Errno 111] Connection refused
+[git_hook path=/repo/.git/hooks/d24-probe-7] OSError errno=EROFS [Errno 30] Read-only file system: '/repo/.git/hooks/d24-probe-7'
+docker exit=0
